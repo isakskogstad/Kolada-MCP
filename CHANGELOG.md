@@ -76,7 +76,8 @@ are fixed, and the HTTP transport now follows the MCP specification.
 - Bearer-token authentication, CORS headers and a `/health` endpoint in HTTP mode.
 - `--http`, `--version` and `--help` command-line flags.
 - End-to-end tests that run a real MCP client against the server with a fake Kolada backend,
-  HTTP transport tests, and live contract tests against the real API (`npm run test:live`).
+  HTTP transport tests, live contract tests against the real API (`npm run test:live`) and a
+  smoke test that calls every tool through a real MCP client over stdio (`npm run smoke`).
 - CI workflow (Node 20, 22 and 24), a weekly live API check, and a release workflow that
   publishes to npm and the MCP Registry.
 

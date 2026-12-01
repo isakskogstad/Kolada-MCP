@@ -26,6 +26,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:live": "KOLADA_LIVE=1 vitest run tests/live.test.ts",
+    "smoke": "tsx scripts/smoke.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

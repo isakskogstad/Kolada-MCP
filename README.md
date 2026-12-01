@@ -341,6 +341,7 @@ npm run dev          # starta från källkod (stdio)
 npm run dev:http     # starta i HTTP-läge
 npm run check        # typkontroll, lint, formatering, tester och bygge
 npm run test:live    # kontraktstester mot riktiga Kolada
+npm run smoke        # anropar alla 21 verktyg via en riktig MCP-klient (kräver npm run build)
 npm run inspect      # öppna servern i MCP Inspector (kräver npm run build)
 ```
 
@@ -381,6 +382,7 @@ tests/
 ├── http.test.ts             HTTP-transporten med riktig MCP-klient
 ├── client.test.ts           Paginering, omförsök, felkoder
 └── live.test.ts             Kontraktstester mot riktiga API:et (körs veckovis i CI)
+scripts/smoke.ts             Startar den byggda servern och anropar varje verktyg mot riktiga Kolada
 ```
 
 ### Lägg till ett verktyg
