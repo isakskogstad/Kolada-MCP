@@ -1,12 +1,12 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.isakskogstad/kolada-mcp",
   "title": "Kolada MCP Server",
-  "description": "Swedish municipality statistics from Kolada API. 6000+ KPIs for all 290 municipalities.",
-  "version": "2.2.1",
-  "websiteUrl": "https://github.com/isakskogstad/kolada-mcp",
+  "description": "Swedish municipality and region statistics from Kolada: 5,900+ KPIs for 290 municipalities.",
+  "version": "3.0.0",
+  "websiteUrl": "https://github.com/isakskogstad/Kolada-MCP",
   "repository": {
-    "url": "https://github.com/isakskogstad/kolada-mcp",
+    "url": "https://github.com/isakskogstad/Kolada-MCP",
     "source": "github"
   },
   "icons": [
@@ -19,11 +19,11 @@
     {
       "registryType": "npm",
       "identifier": "kolada-mcp-server",
-      "version": "2.2.1",
+      "version": "3.0.0",
       "transport": {
         "type": "stdio"
       },
-      "runtimeHint": "node"
+      "runtimeHint": "npx"
     }
   ]
 }

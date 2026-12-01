@@ -1,168 +1,62 @@
 /**
- * Simple in-memory caching system for Kolada API responses
+ * Small in-memory TTL cache.
  *
- * Reduces API calls for frequently accessed data like municipalities and KPI catalogs.
- * Uses TTL (time-to-live) to ensure data freshness.
+ * Stores promises rather than values, so concurrent callers asking for the same key share
+ * one request instead of each firing their own. Failed fetches are evicted immediately so
+ * the next call retries. Entries expire lazily on access – no background timers.
  */
 
-interface CacheEntry<T> {
-  data: T;
-  timestamp: number;
-  ttl: number;
+interface Entry {
+  promise: Promise<unknown>;
+  expiresAt: number;
 }
 
-export class DataCache {
-  private cache: Map<string, CacheEntry<any>>;
-  private defaultTTL: number;
+export class TtlCache {
+  private readonly entries = new Map<string, Entry>();
 
-  constructor(defaultTTL: number = 86400000) { // 24 hours default
-    this.cache = new Map();
-    this.defaultTTL = defaultTTL;
-  }
+  constructor(private readonly maxEntries = 500) {}
 
-  /**
-   * Get cached data if it exists and hasn't expired
-   */
-  get<T>(key: string): T | null {
-    const entry = this.cache.get(key);
-
-    if (!entry) {
-      return null;
+  async getOrFetch<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Promise<T> {
+    const existing = this.entries.get(key);
+    if (existing && existing.expiresAt > Date.now()) {
+      return existing.promise as Promise<T>;
     }
 
-    const now = Date.now();
-    const age = now - entry.timestamp;
+    const promise = fetcher();
+    this.entries.delete(key);
+    this.entries.set(key, { promise, expiresAt: Date.now() + ttlMs });
+    this.evictOverflow();
 
-    if (age > entry.ttl) {
-      // Entry has expired
-      this.cache.delete(key);
-      return null;
+    try {
+      return await promise;
+    } catch (error) {
+      if (this.entries.get(key)?.promise === promise) this.entries.delete(key);
+      throw error;
     }
-
-    return entry.data as T;
   }
 
-  /**
-   * Set cached data with optional TTL
-   */
-  set<T>(key: string, data: T, ttl?: number): void {
-    this.cache.set(key, {
-      data,
-      timestamp: Date.now(),
-      ttl: ttl || this.defaultTTL,
-    });
-  }
-
-  /**
-   * Get data from cache or fetch it using the provided function
-   */
-  async getOrFetch<T>(
-    key: string,
-    fetcher: () => Promise<T>,
-    ttl?: number
-  ): Promise<T> {
-    const cached = this.get<T>(key);
-    if (cached !== null) {
-      return cached;
-    }
-
-    const data = await fetcher();
-    this.set(key, data, ttl);
-    return data;
-  }
-
-  /**
-   * Clear a specific cache entry
-   */
   delete(key: string): boolean {
-    return this.cache.delete(key);
+    return this.entries.delete(key);
   }
 
-  /**
-   * Clear all cache entries
-   */
   clear(): void {
-    this.cache.clear();
+    this.entries.clear();
   }
 
-  /**
-   * Get cache statistics
-   */
-  getStats() {
+  get size(): number {
+    return this.entries.size;
+  }
+
+  /** Drop expired entries first, then the oldest ones, until we are within the limit. */
+  private evictOverflow(): void {
+    if (this.entries.size <= this.maxEntries) return;
     const now = Date.now();
-    let expired = 0;
-    let valid = 0;
-
-    this.cache.forEach((entry) => {
-      const age = now - entry.timestamp;
-      if (age > entry.ttl) {
-        expired++;
-      } else {
-        valid++;
-      }
-    });
-
-    return {
-      total: this.cache.size,
-      valid,
-      expired,
-      size_bytes: this._estimateSize(),
-    };
-  }
-
-  /**
-   * Estimate cache size in bytes (rough approximation)
-   */
-  private _estimateSize(): number {
-    let size = 0;
-    this.cache.forEach((entry) => {
-      size += JSON.stringify(entry.data).length * 2; // UTF-16 encoding
-    });
-    return size;
-  }
-
-  /**
-   * Clean up expired entries
-   */
-  cleanup(): number {
-    const now = Date.now();
-    let removed = 0;
-
-    this.cache.forEach((entry, key) => {
-      const age = now - entry.timestamp;
-      if (age > entry.ttl) {
-        this.cache.delete(key);
-        removed++;
-      }
-    });
-
-    return removed;
-  }
-
-  /**
-   * Generate cache key from endpoint and parameters
-   */
-  static generateKey(endpoint: string, params?: Record<string, any>): string {
-    if (!params || Object.keys(params).length === 0) {
-      return endpoint;
+    for (const [key, entry] of this.entries) {
+      if (entry.expiresAt <= now) this.entries.delete(key);
     }
-
-    const sortedParams = Object.keys(params)
-      .sort()
-      .map((key) => `${key}=${JSON.stringify(params[key])}`)
-      .join('&');
-
-    return `${endpoint}?${sortedParams}`;
+    for (const key of this.entries.keys()) {
+      if (this.entries.size <= this.maxEntries) break;
+      this.entries.delete(key);
+    }
   }
 }
-
-// Singleton cache instance
-export const dataCache = new DataCache();
-
-// Auto-cleanup every hour
-setInterval(() => {
-  const removed = dataCache.cleanup();
-  if (removed > 0) {
-    console.log(`🧹 Cache cleanup: Removed ${removed} expired entries`);
-  }
-}, 3600000); // 1 hour

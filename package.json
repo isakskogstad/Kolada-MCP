@@ -1,26 +1,38 @@
 {
   "name": "kolada-mcp-server",
-  "version": "2.2.1",
+  "version": "3.0.0",
   "type": "module",
   "mcpName": "io.github.isakskogstad/kolada-mcp",
-  "description": "MCP server for Swedish municipality and regional statistics from Kolada API. Access 6000+ KPIs covering education, healthcare, environment, economy and more for all 290 Swedish municipalities and 21 regions.",
+  "description": "MCP server for Swedish municipality and regional statistics from the Kolada API. 5,900+ KPIs covering education, healthcare, elderly care, economy and more for all 290 Swedish municipalities and 21 regions.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
     "kolada-mcp-server": "dist/index.js",
-    "kolada-mcp-http": "dist/http-server.js"
+    "kolada-mcp-http": "dist/http-cli.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "server.json"
+  ],
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "dev": "tsx src/index.ts",
-    "dev:http": "MCP_MODE=http tsx src/http-server.ts",
+    "dev:http": "tsx src/index.ts --http",
     "start": "node dist/index.js",
-    "start:http": "MCP_MODE=http node dist/http-server.js",
-    "test": "vitest",
-    "lint": "eslint src --ext .ts",
-    "format": "prettier --write 'src/**/*.ts'",
-    "prepublishOnly": "npm run build",
-    "typecheck": "tsc --noEmit"
+    "start:http": "node dist/index.js --http",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:live": "KOLADA_LIVE=1 vitest run tests/live.test.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "prepublishOnly": "npm run check"
   },
   "keywords": [
     "mcp",
@@ -28,7 +40,10 @@
     "kolada",
     "sweden",
     "municipality",
+    "kommun",
+    "region",
     "kpi",
+    "nyckeltal",
     "opendata",
     "swedish-data",
     "llm",
@@ -38,35 +53,27 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/isakskogstad/KOLADA-MCP"
+    "url": "git+https://github.com/isakskogstad/Kolada-MCP.git"
   },
-  "homepage": "https://github.com/isakskogstad/KOLADA-MCP#readme",
+  "homepage": "https://github.com/isakskogstad/Kolada-MCP#readme",
   "bugs": {
-    "url": "https://github.com/isakskogstad/KOLADA-MCP/issues"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.23.0",
-    "@types/express": "^4.17.21",
-    "@types/marked": "^5.0.2",
-    "@types/node": "^22.10.2",
-    "axios": "^1.7.9",
-    "axios-retry": "^4.5.0",
-    "bottleneck": "^2.19.5",
-    "express": "^4.21.0",
-    "marked": "^17.0.1",
-    "typescript": "^5.7.2",
-    "zod": "^3.24.1",
-    "zod-to-json-schema": "^3.25.0"
-  },
-  "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "^8.18.1",
-    "@typescript-eslint/parser": "^8.18.1",
-    "eslint": "^9.17.0",
-    "prettier": "^3.4.2",
-    "tsx": "^4.19.2",
-    "vitest": "^2.1.8"
+    "url": "https://github.com/isakskogstad/Kolada-MCP/issues"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }

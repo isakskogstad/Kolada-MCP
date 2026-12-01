@@ -1,0 +1,50 @@
+# Publishes a tagged version to npm and the MCP Registry and creates a GitHub release.
+# Requires the repository secret NPM_TOKEN (an npm automation token with publish access).
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # npm provenance and MCP Registry login via GitHub OIDC
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Verify that tag, package.json and server.json agree
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PACKAGE="$(node -p "require('./package.json').version")"
+          SERVER="$(node -p "require('./server.json').version")"
+          SERVER_PACKAGE="$(node -p "require('./server.json').packages[0].version")"
+          echo "tag=$TAG package.json=$PACKAGE server.json=$SERVER/$SERVER_PACKAGE"
+          test "$TAG" = "$PACKAGE" && test "$TAG" = "$SERVER" && test "$TAG" = "$SERVER_PACKAGE"
+
+      - run: npm ci
+      - run: npm run check
+
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish to the MCP Registry
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
