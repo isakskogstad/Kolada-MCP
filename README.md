@@ -8,7 +8,7 @@
 
 **Ge din AI-assistent tillgång till statistik om Sveriges alla kommuner och regioner.**
 
-Kolada MCP Server kopplar Claude Code, Codex och andra MCP-klienter till [Kolada](https://kolada.se) – en öppen databas med cirka **5 900 nyckeltal** om skola, vård, omsorg, ekonomi, befolkning med mera för **290 kommuner och 21 regioner**. Ställ frågor på vanlig svenska och få källbelagda siffror tillbaka.
+Kolada MCP Server kopplar Claude, ChatGPT, Claude Code, Codex och andra MCP-klienter till [Kolada](https://kolada.se) – en öppen databas med cirka **5 900 nyckeltal** om skola, vård, omsorg, ekonomi, befolkning med mera för **290 kommuner och 21 regioner**. Ställ frågor på vanlig svenska och få källbelagda siffror tillbaka.
 
 > **English:** An MCP server that gives AI assistants access to ~5,900 KPIs for all Swedish municipalities and regions from the open Kolada database. Tool descriptions are in Swedish; the code and this repo's developer docs are in English. Independent project – not affiliated with Kolada/RKA.
 
@@ -18,6 +18,10 @@ Fristående projekt av Isak Skogstad – inte knutet till Kolada eller RKA.
 
 ## Innehåll
 
+- [Anslut direkt – ingen installation](#anslut-direkt--ingen-installation)
+  - [Claude (webb, dator och mobil)](#claude-webb-dator-och-mobil)
+  - [ChatGPT](#chatgpt)
+  - [Claude Code, Codex och andra klienter](#claude-code-codex-och-andra-klienter)
 - [Kom igång på två minuter](#kom-igång-på-två-minuter)
   - [Claude Code](#claude-code)
   - [Codex](#codex)
@@ -33,7 +37,78 @@ Fristående projekt av Isak Skogstad – inte knutet till Kolada eller RKA.
 
 ---
 
+## Anslut direkt – ingen installation
+
+Det finns en öppen, hostad version av servern som du kan ansluta till utan att installera något:
+
+```text
+https://kolada-mcp-bsjy.onrender.com/mcp
+```
+
+Ingen inloggning, ingen API-nyckel och inget konto behövs. Servern är skrivskyddad och hämtar bara öppen data från Kolada.
+
+> **Bra att veta:** Servern körs på en gratisnivå och somnar efter en stunds inaktivitet. Det första anropet efter en paus kan därför ta upp till en minut – försök igen om klienten ger upp. Alla användare delar på samma hastighetsgräns mot Kolada, och tjänsten drivs utan garantier om tillgänglighet. Behöver du något du kan lita på i drift: [kör servern lokalt](#kom-igång-på-två-minuter) eller [driftsätt en egen](#kör-som-http-server).
+
+### Claude (webb, dator och mobil)
+
+Gäller [claude.ai](https://claude.ai) och Claude-appen för dator. En connector som du lägger till där följer med ditt konto och fungerar sedan även i mobilappen.
+
+1. Öppna **Inställningar → Connectors**.
+2. Välj **Lägg till anpassad connector** (_Add custom connector_).
+3. Fyll i namnet `Kolada` och adressen `https://kolada-mcp-bsjy.onrender.com/mcp`. Lämna de avancerade OAuth-fälten tomma.
+4. Klicka på **Lägg till**.
+5. Starta en ny chatt, öppna menyn för verktyg och connectors och kontrollera att Kolada är påslagen. Ställ sedan din fråga.
+
+Anpassade connectors finns för alla Claude-planer, men gratisplanen har en gräns för hur många du kan lägga till. I Team och Enterprise är det en ägare som lägger till connectorn för organisationen, varefter varje medlem ansluter den under sina egna inställningar.
+
+### ChatGPT
+
+ChatGPT ansluter till MCP-servrar via utvecklarläget, som finns på webben för betalplanerna (i arbetsytor för Business, Enterprise och Edu måste en administratör först tillåta det).
+
+1. Öppna **Inställningar → Appar och connectors → Avancerade inställningar** och slå på **Utvecklarläge** (_Developer mode_).
+2. Gå tillbaka till **Appar och connectors** och välj **Skapa** (_Create_).
+3. Fyll i namnet `Kolada`, adressen `https://kolada-mcp-bsjy.onrender.com/mcp` och välj **Ingen autentisering** (_No authentication_).
+4. Bekräfta att du litar på servern och klicka på **Skapa**.
+5. Starta en ny chatt, välj Kolada under **+ → Mer** och ställ din fråga.
+
+Menyerna i både Claude och ChatGPT byter namn då och då. Hittar du inte rätt: sök efter "connectors" eller "MCP" i inställningarna – det du ska fylla i är alltid bara adressen ovan, utan autentisering.
+
+### Claude Code, Codex och andra klienter
+
+```bash
+# Claude Code
+claude mcp add --transport http --scope user kolada https://kolada-mcp-bsjy.onrender.com/mcp
+
+# Codex
+codex mcp add kolada --url https://kolada-mcp-bsjy.onrender.com/mcp
+```
+
+| Klient     | Konfiguration                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Cursor     | `~/.cursor/mcp.json`: `{ "mcpServers": { "kolada": { "url": "https://kolada-mcp-bsjy.onrender.com/mcp" } } }`            |
+| VS Code    | `.vscode/mcp.json`: `{ "servers": { "kolada": { "type": "http", "url": "https://kolada-mcp-bsjy.onrender.com/mcp" } } }` |
+| Gemini CLI | `~/.gemini/settings.json`: `{ "mcpServers": { "kolada": { "httpUrl": "https://kolada-mcp-bsjy.onrender.com/mcp" } } }`   |
+
+Stödjer din klient bara lokala servrar (stdio) kan du koppla den till den hostade servern med [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "kolada": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://kolada-mcp-bsjy.onrender.com/mcp"]
+    }
+  }
+}
+```
+
+Servern talar MCP:s Streamable HTTP-transport (`POST /mcp`). Äldre klienter som bara stödjer SSE-transporten kan inte ansluta direkt – använd `mcp-remote` enligt ovan.
+
+---
+
 ## Kom igång på två minuter
+
+Vill du hellre köra servern på din egen dator – utan kallstarter och med en egen hastighetsgräns mot Kolada – gör du så här.
 
 **Det enda du behöver** är [Node.js](https://nodejs.org) 20 eller senare. Kontrollera med:
 
@@ -315,6 +390,16 @@ codex mcp add kolada --url https://din-server.example/mcp \
   --bearer-token-env-var KOLADA_MCP_TOKEN
 ```
 
+### Driftsätt en egen på Render
+
+Repot innehåller en [`render.yaml`](render.yaml) som kör servern på Renders gratisnivå – det är så den [hostade servern](#anslut-direkt--ingen-installation) drivs.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/isakskogstad/Kolada-MCP)
+
+Bygget är `npm ci --include=dev && npm run build` och startkommandot `node dist/index.js --http`. Render sätter `PORT` själv; det enda som behövs är `HOST=0.0.0.0`. Utan `MCP_AUTH_TOKEN` är servern öppen för alla, vilket fungerar i Claude och ChatGPT utan vidare. Sätter du en token måste klienten kunna skicka en egen `Authorization`-rubrik – det kan Claude Code och Codex, men inte de anpassade connectorerna i Claude och ChatGPT, som bara stödjer OAuth eller ingen autentisering alls.
+
+Gratisnivån stänger ner tjänsten efter cirka 15 minuter utan trafik och väcker den vid nästa anrop, vilket tar upp till en minut.
+
 ## Felsökning
 
 | Problem                                        | Lösning                                                                                                                                                        |
@@ -324,6 +409,7 @@ codex mcp add kolada --url https://din-server.example/mcp \
 | Assistenten använder inte Kolada               | Nämn Kolada i frågan ("använd Kolada"), och kontrollera med `/mcp` att servern är ansluten.                                                                    |
 | "Inga värden" för ett år                       | Data publiceras med fördröjning. Fråga efter senaste tillgängliga år.                                                                                          |
 | Inga värden för män/kvinnor                    | Alla nyckeltal är inte könsuppdelade. `get_kpi` visar `is_divided_by_gender`.                                                                                  |
+| Den hostade servern svarar inte direkt         | Den har somnat och startar om, vilket tar upp till en minut. Försök igen. `https://kolada-mcp-bsjy.onrender.com/health` visar när den är uppe.                 |
 | Du vill se vad servern gör                     | Sätt `LOG_LEVEL=debug`. Loggarna skrivs till stderr.                                                                                                           |
 | Du vill testa verktygen utan en AI-klient      | `npx @modelcontextprotocol/inspector npx -y kolada-mcp-server` öppnar MCP Inspector i webbläsaren.                                                             |
 

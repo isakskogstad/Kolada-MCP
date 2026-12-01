@@ -25,5 +25,11 @@
       },
       "runtimeHint": "npx"
     }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://kolada-mcp-bsjy.onrender.com/mcp"
+    }
   ]
 }

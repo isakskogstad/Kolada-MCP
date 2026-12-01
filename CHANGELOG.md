@@ -75,6 +75,9 @@ are fixed, and the HTTP transport now follows the MCP specification.
 - Server instructions, tool titles and `openWorldHint` annotations.
 - Bearer-token authentication, CORS headers and a `/health` endpoint in HTTP mode.
 - `--http`, `--version` and `--help` command-line flags.
+- **Hosted server** at `https://kolada-mcp-bsjy.onrender.com/mcp` (Render free plan, no
+  authentication), a `render.yaml` blueprint for deploying your own copy, and README
+  instructions for connecting from Claude, ChatGPT and other remote-capable clients.
 - End-to-end tests that run a real MCP client against the server with a fake Kolada backend,
   HTTP transport tests, live contract tests against the real API (`npm run test:live`) and a
   smoke test that calls every tool through a real MCP client over stdio (`npm run smoke`).

@@ -1,0 +1,17 @@
+# Render Blueprint – runs the server with Streamable HTTP on Render's free plan.
+# Deploy your own copy: https://render.com/deploy?repo=https://github.com/isakskogstad/Kolada-MCP
+services:
+  - type: web
+    name: kolada-mcp
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/index.js --http
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Render routes traffic to PORT, which it sets itself. The server must listen on all interfaces.
+      - key: HOST
+        value: 0.0.0.0
+      # Add MCP_AUTH_TOKEN here to require a bearer token. Left out, the server is open to everyone.
